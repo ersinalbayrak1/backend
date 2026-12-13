@@ -1,0 +1,154 @@
+### Online Sağlık Danışmanlık API - örnek istekler
+### IntelliJ IDEA (HTTP Client) veya VS Code "REST Client" eklentisi ile her isteğin üstündeki
+### "Send Request" / ▶ düğmesine basarak çalıştırabilirsiniz.
+### Tüm örnek kullanıcıların şifresi: Sifre123!
+
+@base = http://localhost:8081/api
+
+### ---------------------------------------------------------------- HERKESE AÇIK
+
+### Uzmanlık alanları
+GET {{base}}/uzmanliklar
+
+### Onaylı doktorlar (puan ortalamasıyla)
+GET {{base}}/doktorlar
+
+### Uzmanlığa göre doktorlar
+GET {{base}}/doktorlar?uzmanlikId=1
+
+### Doktor detayı
+GET {{base}}/doktorlar/1
+
+### Doktorun değerlendirmeleri
+GET {{base}}/doktorlar/1/degerlendirmeler
+
+### Doktorun bir gündeki dolu saatleri
+GET {{base}}/doktorlar/1/dolu-saatler?tarih=2026-11-27
+
+### Hasta kaydı
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "ad": "Yeni",
+  "soyad": "Hasta",
+  "email": "yeni.hasta@example.com",
+  "sifre": "Sifre123!",
+  "telefon": "05370000000",
+  "cinsiyet": "kadin",
+  "dogumTarihi": "1999-01-01"
+}
+
+### Doktor başvurusu (admin onayı gerekir)
+POST {{base}}/auth/register/doktor
+Content-Type: application/json
+
+{
+  "ad": "Yeni",
+  "soyad": "Doktor",
+  "email": "yeni.doktor@example.com",
+  "sifre": "Sifre123!",
+  "uzmanlikId": 9,
+  "unvan": "Uzm. Psk.",
+  "deneyimYili": 5,
+  "seansUcreti": 700
+}
+
+### ---------------------------------------------------------------- HASTA
+
+### Hasta girişi -> token otomatik saklanır
+# @name hastaGiris
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "burak.koc@gmail.com", "sifre": "Sifre123!" }
+
+> {% client.global.set("hastaToken", response.body.token); %}
+
+### Ben kimim?
+GET {{base}}/auth/me
+Authorization: Bearer {{hastaToken}}
+
+### Randevularım
+GET {{base}}/randevular/benim
+Authorization: Bearer {{hastaToken}}
+
+### Randevu al
+POST {{base}}/randevular
+Authorization: Bearer {{hastaToken}}
+Content-Type: application/json
+
+{ "doktorId": 1, "tarih": "2026-11-27", "saat": "10:30", "sikayet": "Kontrol" }
+
+### Randevu iptal
+PUT {{base}}/randevular/14/iptal
+Authorization: Bearer {{hastaToken}}
+
+### Tamamlanan randevuyu değerlendir
+POST {{base}}/degerlendirmeler
+Authorization: Bearer {{hastaToken}}
+Content-Type: application/json
+
+{ "randevuId": 1, "puan": 5, "yorum": "Teşekkürler" }
+
+### ---------------------------------------------------------------- DOKTOR
+
+### Doktor girişi
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "ahmet.yilmaz@saglikdanisma.com", "sifre": "Sifre123!" }
+
+> {% client.global.set("doktorToken", response.body.token); %}
+
+### Bana verilen randevular
+GET {{base}}/randevular/benim
+Authorization: Bearer {{doktorToken}}
+
+### Randevu onayla
+PUT {{base}}/randevular/17/onayla
+Authorization: Bearer {{doktorToken}}
+
+### Randevu tamamla (not + reçete)
+PUT {{base}}/randevular/17/tamamla
+Authorization: Bearer {{doktorToken}}
+Content-Type: application/json
+
+{ "doktorNotu": "Kontrol normal.", "recete": "Gerek yok" }
+
+### ---------------------------------------------------------------- ADMIN
+
+### Admin girişi
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@saglikdanisma.com", "sifre": "Sifre123!" }
+
+> {% client.global.set("adminToken", response.body.token); %}
+
+### Tüm randevular
+GET {{base}}/randevular
+Authorization: Bearer {{adminToken}}
+
+### Tüm kullanıcılar
+GET {{base}}/admin/kullanicilar
+Authorization: Bearer {{adminToken}}
+
+### Kullanıcıyı pasife al / aktif et
+PUT {{base}}/admin/kullanicilar/20/aktif?deger=false
+Authorization: Bearer {{adminToken}}
+
+### Onay bekleyen doktorlar
+GET {{base}}/admin/doktorlar/onay-bekleyen
+Authorization: Bearer {{adminToken}}
+
+### Doktor onayla
+PUT {{base}}/admin/doktorlar/8/onayla
+Authorization: Bearer {{adminToken}}
+
+### Uzmanlık alanı ekle
+POST {{base}}/uzmanliklar
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "ad": "Göz Hastalıkları" }
